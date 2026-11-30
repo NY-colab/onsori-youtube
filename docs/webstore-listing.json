@@ -1,6 +1,6 @@
 {
   "publication_status": "submitted_for_review",
-  "version": "0.4.5",
+  "version": "0.4.6",
   "language": "ko",
   "name": "온소리 자막 in YouTube",
   "summary": "YouTube 대사·음악·효과음을 자막으로 보여 줍니다. 자동 자막을 AI로 다듬고, 소리 크기를 글자 크기로 표현합니다.",
@@ -36,5 +36,6 @@
   "reviewer_instructions_0_4_2": "0.4.2: (1) Caption size follows the loud part of each line against the video's typical dialogue; the size-effect slider now has 5 steps. (2) With cloud consent, the same 30 s audio pieces sent to our server for Gemini music/effect names now also return who speaks when (speaker labels only, no words); a line said by a different person than the previous one starts with \"/ \". Labels are not shown. (3) Automatic analysis waits for the cloud choice. Permissions unchanged.",
   "reviewer_instructions_0_4_3": "0.4.3: (1) When a video has subtitles burned into the picture, full analysis also downloads the silent video stream YouTube offers (about 360p) and reads only the bottom subtitle band on this device with Tesseract OCR; those lines become the dialogue. Nothing from the picture is stored or sent. Option in the panel: 'use on-screen subtitles as dialogue'. (2) Dropped downloads are retried and reported in Korean. (3) Six more sound-effect names (breaking, crash). Permissions unchanged.",
   "reviewer_instructions_0_4_4": "0.4.4: The background worker now calls chrome.runtime.requestUpdateCheck when the browser starts and when a YouTube video opens (at most once an hour), so Web Store updates arrive sooner. Chrome still installs an update only when the worker is idle, so no analysis is interrupted. No new permissions, no new data sent. All 0.4.3 behaviour is unchanged.",
-  "reviewer_instructions_0_4_5": "0.4.5: Adds an optional hand-correction mode. In the side panel, turn on '자막 직접 수정 모드'; captions over the video get a dashed outline. Click a caption (or '지금 자막 고치기') to pause the video and edit, hide or restore the captions shown, then Enter to save. Edits are kept only in chrome.storage.local (key ed:<videoId>) and never sent anywhere. No new permissions."
+  "reviewer_instructions_0_4_5": "0.4.5: Adds an optional hand-correction mode. In the side panel, turn on '자막 직접 수정 모드'; captions over the video get a dashed outline. Click a caption (or '지금 자막 고치기') to pause the video and edit, hide or restore the captions shown, then Enter to save. Edits are kept only in chrome.storage.local (key ed:<videoId>) and never sent anywhere. No new permissions.",
+  "reviewer_instructions_0_4_6": "0.4.6: Display changes from a user test with deaf and hard-of-hearing viewers. Only dialogue changes size with loudness; music/effects stay at base size. Rows stack music, effects, dialogue. Captions can be dragged; music/effect rows can be placed apart. Dialogue read from burned-in subtitles is hidden (switch in panel). Long lines wrap at ~20 chars. Presets, full reset, Alt+1/2/3 shortcuts. Captions move above visible YouTube controls. No new permissions, no new data sent."
 }
