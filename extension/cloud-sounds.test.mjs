@@ -41,6 +41,9 @@ test('Hydrogen music replaces AST music; AST effects take Hydrogen names; Hydrog
   assert.deepEqual(music.map(c=>[c.text,c.source,c.start,c.end]),[['♬ 잔잔한 피아노 연주 ♬','gemini-4-hydrogen',0,3]]);
   assert.ok(Number.isFinite(music[0].scale)&&Array.isArray(music[0].volume_profile));
   assert.equal(sound.length,1);assert.equal(sound[0].text,'♪ 문 두드리는 소리 ♪');assert.match(sound[0].source,/^AST-browser-.*\+gemini-4-hydrogen$/);
+  // How a cue was made goes to analysis_note (kept in the record, never drawn), not details.
+  assert.ok(doc.cues.concat(plain.cues).filter(c=>c.kind!=='speech').every(c=>c.details===undefined&&c.analysis_note));
+  assert.match(music[0].analysis_note,/Gemini 4 Hydrogen/);
   assert.ok(!doc.cues.some(c=>/관중/.test(c.text)));
 });
 

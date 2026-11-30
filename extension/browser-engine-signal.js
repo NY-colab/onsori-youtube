@@ -97,20 +97,20 @@ export function assembleDocument({pcm,asr,windows=[],runtime=null,videoId=null,t
   // Hydrogen effects without AST evidence are not shown (it can name sounds that are not there).
   const cloud=Array.isArray(cloudSounds)?cloudSounds:null;
   if(cloud)for(const e of cloud.filter(e=>e.kind==='music')){
-    add(e.start-startTime,e.end-startTime,soundNotation('music',e.text),'music',{source:'gemini-4-hydrogen',details:'Gemini 4 Hydrogen 음악 설명 · 시각은 약 1초 단위 추정입니다.'});
+    add(e.start-startTime,e.end-startTime,soundNotation('music',e.text),'music',{source:'gemini-4-hydrogen',analysis_note:'Gemini 4 Hydrogen 음악 설명 · 시각은 약 1초 단위 추정입니다.'});
   }
   for(const event of merged){
     if(cloud&&event.kind==='music')continue;
     const named=cloud&&event.kind==='sound'?cloud.filter(e=>e.kind==='sound'&&e.start-startTime<event.end+1&&e.end-startTime>event.start-1).sort((a,b)=>Math.abs(a.start-startTime-event.start)-Math.abs(b.start-startTime-event.start))[0]:null;
     if(named){
       const bounds=activeBounds(pcm,event.start,event.end);
-      add(...bounds,soundNotation('sound',named.text),'sound',{confidence:clamp(event.score,0,1),source:`AST-browser-${device}+gemini-4-hydrogen`,details:`AI 음향 분류(AST: ${EVENTS[event.label][1]})가 찾은 소리에 Gemini 4 Hydrogen이 붙인 이름입니다. 시각은 혼합 음량으로 보정한 추정입니다.`});
+      add(...bounds,soundNotation('sound',named.text),'sound',{confidence:clamp(event.score,0,1),source:`AST-browser-${device}+gemini-4-hydrogen`,analysis_note:`AI 음향 분류(AST: ${EVENTS[event.label][1]})가 찾은 소리에 Gemini 4 Hydrogen이 붙인 이름입니다. 시각은 혼합 음량으로 보정한 추정입니다.`});
       continue;
     }
     const tags=event.kind==='music'?selectMusicTags(event.scores):null;
     const text=tags?(options.music_detail===false?soundNotation('music','배경 음악이 이어짐'):describeMusic(tags)):soundNotation(event.kind,`${EVENTS[event.label][0]} ${EVENTS[event.label][1]}`);
     const bounds=event.kind==='sound'?activeBounds(pcm,event.start,event.end):[event.start,event.end];
-    const cue=add(...bounds,text,event.kind,{confidence:clamp(event.score,0,1),details:'AI 음향 분류 추정 · 최대 2초 구간의 혼합 음량으로 시각을 보정하며 실제 발음 시각과 차이가 있습니다.'});
+    const cue=add(...bounds,text,event.kind,{confidence:clamp(event.score,0,1),analysis_note:'AI 음향 분류 추정 · 최대 2초 구간의 혼합 음량으로 시각을 보정하며 실제 발음 시각과 차이가 있습니다.'});
     if(cue&&tags)music_analysis[cue.id]=tags;
   }
   // Hydrogen's speaker names (absolute times) go to the speech line they overlap most; they are only

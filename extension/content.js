@@ -224,6 +224,11 @@
         });
       }
       if (c.details != null) cue.details = string(c.details, "\uC0C1\uC138 \uC124\uBA85", 4e3);
+      if (c.analysis_note != null) cue.analysis_note = string(c.analysis_note, "\uBD84\uC11D \uBA54\uBAA8", 1e3);
+      if (cue.details && isAnalysisNote(cue.details)) {
+        cue.analysis_note ??= cue.details;
+        delete cue.details;
+      }
       if (c.speaker != null && c.kind === "speech") cue.speaker = string(c.speaker, "\uBC1C\uD654\uC790", 40);
       if (c.speech_correction != null) {
         const r = c.speech_correction;
@@ -446,7 +451,10 @@
     const legacy = cue.kind === "music" && /미확인|분석 실패|분석 불가/.test(cue.text);
     const text = legacy ? `${cue.relative_db >= 8 ? "\uD06C\uAC8C \uB4E4\uB9AC\uB294 " : cue.relative_db <= -8 ? "\uC791\uAC8C \uB4E4\uB9AC\uB294 " : ""}\uBC30\uACBD \uC74C\uC545\uC774 \uC774\uC5B4\uC9D0` : cue.text;
     const base = soundNotation(cue.kind, text);
-    return level === "rich" && cue.details && !legacy ? `${base} \xB7 ${cue.details}` : base;
+    return level === "rich" && cue.details && !legacy && !isAnalysisNote(cue.details) ? `${base} \xB7 ${cue.details}` : base;
+  }
+  function isAnalysisNote(text) {
+    return /^(Gemini 4 Hydrogen 음악 설명|AI 음향 분류)/.test(String(text || ""));
   }
   var LINE_UNITS = 20;
   var MAX_LINES = 2;

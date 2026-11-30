@@ -91,6 +91,25 @@ test('three levels expose different amount of sound information',()=>{
   // "Simple" leaves out rows that only say the music goes on.
   assert.equal(hideContinuingMusic('simple'),true);assert.equal(hideContinuingMusic('standard'),false);assert.equal(hideContinuingMusic('rich'),false);
 });
+
+test('"rich" never shows how a cue was analysed; the note stays in the record (expert, 2026-11-29)',()=>{
+  // Exactly what 0.4.6 stored as details (browser-engine-signal.js).
+  const hydrogen='Gemini 4 Hydrogen 음악 설명 · 시각은 약 1초 단위 추정입니다.';
+  const named='AI 음향 분류(AST: 노크)가 찾은 소리에 Gemini 4 Hydrogen이 붙인 이름입니다. 시각은 혼합 음량으로 보정한 추정입니다.';
+  const ast='AI 음향 분류 추정 · 최대 2초 구간의 혼합 음량으로 시각을 보정하며 실제 발음 시각과 차이가 있습니다.';
+  const cached=[cue({id:'m',kind:'music',text:'♬ 경쾌한 배경 음악 ♬',details:hydrogen}),cue({id:'n',kind:'sound',text:'문 두드리는 소리',details:named}),cue({id:'a',kind:'sound',text:'똑똑',details:ast}),cue({id:'d',kind:'sound',text:'문이 세게 닫힘',details:'가까운 곳에서 날카롭게 울림'})];
+  // Cached documents are drawn without validation: the note is not drawn.
+  for(const c of cached.slice(0,3))assert.equal(captionText(c,'rich'),captionText(c,'standard'));
+  // Validation moves the note out of details; a real description stays.
+  const [m,n,a,d]=validateDocument(doc(cached)).cues;
+  assert.deepEqual([m,n,a].map(c=>[c.details,c.analysis_note]),[[undefined,hydrogen],[undefined,named],[undefined,ast]]);
+  assert.equal(d.details,'가까운 곳에서 날카롭게 울림');assert.equal(d.analysis_note,undefined);
+  assert.equal(captionText(d,'rich'),'♪ 문이 세게 닫힘 ♪ · 가까운 곳에서 날카롭게 울림');
+  assert.doesNotMatch([m,n,a,d].map(c=>captionText(c,'rich')).join('\n'),/Gemini|AST|AI 음향|추정/);
+  // A note written as analysis_note is kept as given.
+  assert.equal(validateDocument(doc([cue({kind:'music',text:'♬ 피아노 ♬',analysis_note:'메모'})])).cues[0].analysis_note,'메모');
+  assert.throws(()=>validateDocument(doc([cue({analysis_note:'x'.repeat(1001)})])));
+});
 test('dialogue already burned into the picture is hidden unless the viewer asks for it',()=>{
   const d=doc([cue({id:'ocr',source:'screen-ocr'}),cue({id:'fill',start:0,end:4,source:'youtube-auto-caption',text:'화면에 없는 말'}),cue({id:'fx',kind:'sound',start:0,end:4,text:'박수',source:'screen-ocr'})]);
   assert.deepEqual(activeCues(d,1,DEFAULT_SETTINGS).map(c=>c.id),['fx','fill']);

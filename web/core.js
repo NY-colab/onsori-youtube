@@ -60,6 +60,10 @@ export function validateDocument(input){
       });
     }
     if(c.details!=null) cue.details=string(c.details,'상세 설명',4000);
+    if(c.analysis_note!=null) cue.analysis_note=string(c.analysis_note,'분석 메모',1000);
+    // Up to 0.4.6 the browser engine stored how a cue was made (model name, timing estimate) as
+    // details, which the 'rich' level showed on screen. Such notes now stay in the record only.
+    if(cue.details&&isAnalysisNote(cue.details)){cue.analysis_note??=cue.details;delete cue.details;}
     if(c.speaker!=null&&c.kind==='speech') cue.speaker=string(c.speaker,'발화자',40);
     if(c.speech_correction!=null){
       const r=c.speech_correction;
@@ -258,7 +262,9 @@ export function musicContinuations(doc){
 // simple   - dialogue, the name of each effect, music only where it starts or changes
 //            (rows that only say the music goes on are left out; see hideContinuingMusic)
 // standard - adds type labels and a "♬♬" row while the same music goes on
-// rich     - adds the longer description (details) and the "검토 필요" mark
+// rich     - adds the longer description (details) and the "검토 필요" mark; notes on how a cue was
+//            analysed (analysis_note: model name, timing estimate) are never shown (expert, 2026-11-29:
+//            '자세하게' music showed only "Gemini 4 Hydrogen 음악 설명")
 // Effects keep their name at every level: "♪ 효과음 ♪" alone told the viewer nothing.
 export const hideContinuingMusic=level=>level==='simple';
 export function captionText(cue,level='standard',continued=false){
@@ -268,8 +274,11 @@ export function captionText(cue,level='standard',continued=false){
   const legacy=cue.kind==='music'&&/미확인|분석 실패|분석 불가/.test(cue.text);
   const text=legacy?`${cue.relative_db>=8?'크게 들리는 ':cue.relative_db<=-8?'작게 들리는 ':''}배경 음악이 이어짐`:cue.text;
   const base=soundNotation(cue.kind,text);
-  return level==='rich'&&cue.details&&!legacy?`${base} · ${cue.details}`:base;
+  // Documents cached by 0.4.6 are shown without passing validateDocument again.
+  return level==='rich'&&cue.details&&!legacy&&!isAnalysisNote(cue.details)?`${base} · ${cue.details}`:base;
 }
+// The notes the browser engine wrote into details up to 0.4.6 (browser-engine-signal.js).
+export function isAnalysisNote(text){return /^(Gemini 4 Hydrogen 음악 설명|AI 음향 분류)/.test(String(text||''));}
 // Line length (field validation 2026-11-29, expert: long lines are hard to follow). A row wraps at
 // about 20 Korean characters (CAPTION_CSS: max-width 23em with the type label, keep-all). Dialogue
 // that would still need more than two lines is shown in parts, one after another: cut at a sentence
