@@ -1,0 +1,34 @@
+// Probe the demo layout: screenshots and element boxes, no recording.
+import {launch, readyVideo, sleep, VID, STORE} from './demo-1209-common.mjs';
+import {writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+const [json, out] = process.argv.slice(2);
+const {ctx} = await launch({kiosk: true});
+const page = await ctx.newPage(); await page.bringToFront();
+const info = {};
+await page.goto(STORE, {waitUntil: 'domcontentloaded'}); await sleep(4000);
+await page.screenshot({path: join(out, 'probe-store.png')});
+info.storeButtons = await page.locator('button').evaluateAll(bs => bs.map(b => b.innerText.trim()).filter(Boolean).slice(0, 20));
+await page.goto(`https://www.youtube.com/watch?v=${VID}`, {waitUntil: 'domcontentloaded'});
+await readyVideo(page);
+await page.locator('#importFile').waitFor({state: 'attached', timeout: 30000}); await sleep(1500);
+await page.locator('#importFile').setInputFiles(json); await sleep(2500);
+info.afterImport = await page.locator('#documentStatus').textContent().catch(e => String(e));
+await page.reload({waitUntil: 'domcontentloaded'}); await readyVideo(page); await sleep(3000);
+await page.evaluate(() => { const v = document.querySelector('video'); v.pause(); v.currentTime = 0; });
+await sleep(1500);
+info.viewport = await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]);
+info.status = await page.locator('#documentStatus').textContent().catch(e => String(e));
+info.capture = await page.locator('#capture').textContent().catch(e => String(e));
+for (const sel of ['onsori-panel', '#capture', '#infoLevel', 'video', '.ytp-fullscreen-button'])
+  info[sel] = await page.locator(sel).first().boundingBox().catch(e => String(e));
+info.presets = await page.locator('onsori-panel button').evaluateAll(bs => bs.filter(b => /대사 중심|소리 포함|화면 자막 영상|화면에 자막/.test(b.textContent)).map(b => b.textContent));
+info.infoLevelOptions = await page.locator('#infoLevel option').evaluateAll(os => os.map(o => o.value + ':' + o.textContent));
+await page.screenshot({path: join(out, 'probe-yt-0.png')});
+await page.evaluate(() => { const v = document.querySelector('video'); v.currentTime = 12; v.play(); });
+await sleep(6000);
+info.rows = await page.evaluate(() => { const cap = document.querySelector('onsori-captions')?.shadowRoot; return [...(cap?.querySelectorAll('.cue') || [])].map(r => { const b = r.getBoundingClientRect(); return [r.className, r.textContent, Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; }); });
+await page.screenshot({path: join(out, 'probe-yt-play.png')});
+await page.evaluate(() => document.querySelector('video').pause());
+writeFileSync(join(out, 'probe.json'), JSON.stringify(info, null, 1)); console.log(JSON.stringify(info, null, 1));
+await ctx.close();
