@@ -8,6 +8,7 @@ const RANGE_KEYS=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home',
 export function controlOwnsKey(target,key){
   const tag=target?.tagName,type=String(target?.type||'').toLowerCase();
   if(tag==='SELECT'||tag==='TEXTAREA'||target?.isContentEditable)return true;
+  if(target?.getAttribute?.('role')==='tab')return RANGE_KEYS.has(key)||ACTIVATE_KEYS.has(key);
   if(tag==='INPUT')return type==='range'?RANGE_KEYS.has(key):['checkbox','radio','button','submit','reset','file'].includes(type)?ACTIVATE_KEYS.has(key):true;
   return (tag==='BUTTON'||tag==='SUMMARY')&&ACTIVATE_KEYS.has(key);
 }
@@ -24,6 +25,13 @@ if(embedded){
   keepControlKeys(root);
   $('collapsePanel').addEventListener('click',onCollapse);
 }
+// Tabs keep each view short enough to read without scrolling.
+const tabs=[...root.querySelectorAll('[role=tab]')];
+function selectTab(tab,focus=false){if(!tab)return;for(const item of tabs){const on=item===tab;item.setAttribute('aria-selected',String(on));item.tabIndex=on?0:-1;const pane=$(item.getAttribute('aria-controls'));if(pane)pane.hidden=!on;}if(focus)tab.focus();}
+tabs.forEach((tab,index)=>{
+  tab.addEventListener('click',()=>selectTab(tab));
+  tab.addEventListener('keydown',event=>{const next={ArrowRight:index+1,ArrowLeft:index-1,Home:0,End:tabs.length-1}[event.key];if(next===undefined)return;event.preventDefault();selectTab(tabs[(next+tabs.length)%tabs.length],true);});
+});
 async function send(payload){let r;try{r=await chrome.runtime.sendMessage(payload);}catch(e){if(contextLost(e))throw new Error(DISCONNECTED_ERROR);throw e;}if(!r?.ok)throw new Error(r?.error||'확장 프로그램에 연결되지 않았습니다.');return r;}
 function feedback(text,error=true){$('feedback').textContent=text;$('feedback').dataset.tone=error?'error':'ok';}
 function renderOperation(op){
@@ -92,9 +100,9 @@ for(const id of ['bgOpacity','bgRadius'])$(id).addEventListener('input',()=>{ren
 $('previewScene').addEventListener('click',()=>{const bright=$('stylePreview').dataset.scene!=='bright';$('stylePreview').dataset.scene=bright?'bright':'dark';$('previewScene').setAttribute('aria-pressed',String(bright));$('previewScene').textContent=bright?'어두운 장면으로 보기':'밝은 장면으로 보기';});
 $('resetDesign').addEventListener('click',()=>{for(const [key,value] of Object.entries(STYLE_DEFAULTS))if(key!=='fontFamily')$(key).value=String(value);$('fontFamily').value='';$('customFontRow').hidden=true;saveSettings();});
 for(const id of ['positionX','positionY'])$(id).addEventListener('input',()=>{positionPreview();saveSettings();});
-function positionPreview(){for(const id of ['positionX','positionY'])$(id+'Value').textContent=$(id).value+'%';$('positionSample').style.left=`clamp(58px, ${$('positionX').value}%, calc(100% - 58px))`;$('positionSample').style.top=`clamp(17px, ${$('positionY').value}%, calc(100% - 17px))`;}
+function positionPreview(){for(const id of ['positionX','positionY'])$(id+'Value').textContent=$(id).value+'%';$('positionSample').style.left=`clamp(20px, ${$('positionX').value}%, calc(100% - 20px))`;$('positionSample').style.top=`clamp(10px, ${$('positionY').value}%, calc(100% - 10px))`;}
 $('resetPosition').addEventListener('click',()=>{$('positionX').value=50;$('positionY').value=88;positionPreview();saveSettings({soundPositionX:null,soundPositionY:null});});
-$('effectStrength').addEventListener('input',strengthLabel);$('studio').addEventListener('click',()=>action('OPEN_HELP'));$('enableLocal').addEventListener('click',()=>action('ENABLE_LOCAL'));const cloudChoice=async choice=>{feedback('');try{await send({type:'SET_CLOUD_CONSENT',choice});}catch(e){feedback(e.message);}await refresh();};$('cloudAccept').addEventListener('click',()=>cloudChoice('granted'));$('cloudDecline').addEventListener('click',()=>cloudChoice('declined'));$('cloudSpeech').addEventListener('change',event=>cloudChoice(event.target.checked?'granted':'declined'));$('capture').addEventListener('click',()=>action('ANALYZE_URL'));$('record').addEventListener('click',()=>action('START_CAPTURE'));$('stop').addEventListener('click',()=>action('STOP_CAPTURE'));$('cancel').addEventListener('click',()=>action('CANCEL'));$('remove').addEventListener('click',()=>action('REMOVE_DOCUMENT'));
+$('effectStrength').addEventListener('input',strengthLabel);$('studio').addEventListener('click',()=>action('OPEN_HELP'));$('enableLocal').addEventListener('click',()=>action('ENABLE_LOCAL'));const cloudChoice=async choice=>{feedback('');try{await send({type:'SET_CLOUD_CONSENT',choice});}catch(e){feedback(e.message);}await refresh();};$('cloudAccept').addEventListener('click',()=>cloudChoice('granted'));$('cloudDecline').addEventListener('click',()=>cloudChoice('declined'));$('cloudSpeech').addEventListener('change',event=>cloudChoice(event.target.checked?'granted':'declined'));$('capture').addEventListener('click',()=>action('ANALYZE_URL'));$('record').addEventListener('click',()=>{selectTab(tabs[0]);action('START_CAPTURE');});$('stop').addEventListener('click',()=>action('STOP_CAPTURE'));$('cancel').addEventListener('click',()=>action('CANCEL'));$('remove').addEventListener('click',()=>action('REMOVE_DOCUMENT'));
 $('replay').addEventListener('click',()=>action('REPLAY_CAPTURE'));
 $('aiCorrectionSettings').addEventListener('click',()=>action('OPEN_AI_SETTINGS'));
 $('aiCorrectionEnabled').addEventListener('change',async event=>{feedback('');const enabled=event.target.checked;if(enabled&&correctionInfo.ready!==true){event.target.checked=false;await action('OPEN_AI_SETTINGS');return;}try{const r=await send({type:'SET_CORRECTION',enabled});renderCorrection(r.correction);}catch(e){feedback(e.message);await refresh();}});

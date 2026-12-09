@@ -49,6 +49,8 @@ test('embedded controls keep their own keys from YouTube shortcuts and pass the 
   assert.equal(press(tagged('infoLevel','SELECT'),'ArrowDown'),true);
   assert.equal(press(tagged('showSpeech','INPUT'),' '),true);assert.equal(press(tagged('showSpeech','INPUT'),'ArrowRight'),false);
   assert.equal(press(tagged('capture','BUTTON'),' '),true);assert.equal(press(tagged('capture','BUTTON'),'Enter'),true);assert.equal(press(tagged('capture','BUTTON'),'k'),false);
+  const tab={tagName:'BUTTON',getAttribute:name=>name==='role'?'tab':null};
+  assert.equal(press(tab,'ArrowRight'),true);assert.equal(press(tab,'Home'),true);assert.equal(press(tab,'k'),false);
   assert.equal(press({tagName:'SUMMARY'},' '),true);assert.equal(press({tagName:'DIV'},'ArrowRight'),false);assert.equal(press({tagName:'P'},' '),false);
 });
 test('model progress remains cancellable and completion alone enables export/replay',async()=>{
