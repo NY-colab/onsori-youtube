@@ -1,6 +1,6 @@
 import {validateDocument,trimVolumeProfile,clockTime} from './core.js';
 import {MODEL_CONFIG} from './model-config.js';
-import {assembleDocument,applyReferences,stableOcrReferences,selectOcrFrames,referenceLevel,dbfs,normalized,similarity} from './browser-engine-signal.js';
+import {assembleDocument,applyReferences,holdSpeechToSound,stableOcrReferences,selectOcrFrames,referenceLevel,dbfs,normalized,similarity} from './browser-engine-signal.js';
 import {transcribeInCloud} from './cloud-speech.js';
 import {describeSoundsInCloud,SOUND_STOP_CODES} from './cloud-sounds.js';
 import {correctDocumentSpeech,mergeCorrectionRecords,FATAL_CORRECTION_CODES,AI_CORRECTION} from './ai-correction.js';
@@ -170,6 +170,7 @@ export async function analyzeRecording({blob,videoId=null,title='브라우저 �
     }catch(error){check(signal);doc.warnings.push(`화면 자막 확인을 완료하지 못했습니다: ${error.message}`);doc.metadata.screen_correction={status:'unavailable',error:String(error.message).slice(0,500)};}
   }
   if(correction?.enabled===true){const error=await correctSpeech(doc,correction,{signal,onProgress:message=>onProgress?.({progress:.99,message})});if(error)doc.warnings.push(correctionWarning(error));}
+  holdSpeechToSound(doc.cues,pcm,startTime);
   check(signal);onProgress?.({progress:1,message:'브라우저 분석 완료'});return validateDocument(doc);
 }
 
@@ -334,7 +335,7 @@ export async function analyzeFullStreaming({blob,videoId,title='',expectedDurati
       }
       for(const text of part.warnings)warn(text);
       meta??=streamMetadata(part.metadata);
-      const merged=mergeStreamCues(cues,part,chunk,reference);cues=merged.cues;Object.assign(music,merged.music);
+      const merged=mergeStreamCues(cues,part,chunk,reference);cues=holdSpeechToSound(merged.cues,pcm);Object.assign(music,merged.music);
       for(const id of Object.keys(music))if(!cues.some(c=>c.id===id))delete music[id];
       covered=coveredRanges([...covered,[chunk.start,chunk.end]],duration);
       chunkLog.push({start:chunk.start,end:chunk.end,device:result.runtime?.device||null,speech:linesGiven?speechSource:result.runtime?.speech==='cloud'?'cloud':'device',sounds:cloudSounds?'gemini':'device',...(result.runtime?.gpu_fallback?{gpu_fallback:String(result.runtime.gpu_fallback).slice(0,120)}:{})});

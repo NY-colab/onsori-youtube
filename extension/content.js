@@ -225,6 +225,10 @@
       }
       if (c.details != null) cue.details = string(c.details, "\uC0C1\uC138 \uC124\uBA85", 4e3);
       if (c.analysis_note != null) cue.analysis_note = string(c.analysis_note, "\uBD84\uC11D \uBA54\uBAA8", 1e3);
+      if (c.sound_hold != null) {
+        const o = number(c.sound_hold?.original_end, "\uC18C\uB9AC \uB05D \uC804 \uC885\uB8CC \uC2DC\uAC04", start, end);
+        if (o < end) cue.sound_hold = { original_end: o };
+      }
       if (cue.details && isAnalysisNote(cue.details)) {
         cue.analysis_note ??= cue.details;
         delete cue.details;

@@ -61,6 +61,7 @@ export function validateDocument(input){
     }
     if(c.details!=null) cue.details=string(c.details,'상세 설명',4000);
     if(c.analysis_note!=null) cue.analysis_note=string(c.analysis_note,'분석 메모',1000);
+    if(c.sound_hold!=null){const o=number(c.sound_hold?.original_end,'소리 끝 전 종료 시간',start,end);if(o<end)cue.sound_hold={original_end:o};}
     // Up to 0.4.6 the browser engine stored how a cue was made (model name, timing estimate) as
     // details, which the 'rich' level showed on screen. Such notes now stay in the record only.
     if(cue.details&&isAnalysisNote(cue.details)){cue.analysis_note??=cue.details;delete cue.details;}

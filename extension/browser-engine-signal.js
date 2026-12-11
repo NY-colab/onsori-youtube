@@ -187,3 +187,36 @@ export function applyReferences(doc,references,mode='native'){
   return doc;
 }
 function minRatio(a,b){return Math.min(a.length,b.length)/Math.max(a.length,b.length,1);}
+// A speech line stays on screen until its voice stops (user feedback 2026-12-11: lines left before
+// the sound did). Caption-track and recognition end times are estimates, so after a line's end the
+// audio is read in 50 ms steps: the line is held while the level stays within SPEECH_HOLD.drop dB of
+// the loud frames (90th percentile) of the line's last second, ends after SPEECH_HOLD.quiet s below
+// that, and is held at most SPEECH_HOLD.max s and never into the next speech line. Tuned 2026-12-11 on
+// a 6-minute drama clip (42 YouTube auto-caption lines): with every line cut 1 s short, lines ending
+// over 0.3 s before the video's own burned-in subtitle fell from 33 to 10; on the uncut lines one
+// line was held over 1 s, as before. The end before holding is kept in sound_hold.original_end, so
+// running this again (when the next minute adds a line) is idempotent.
+// Cues carry absolute times; pcm starts at absolute time `offset`.
+export const SPEECH_HOLD=Object.freeze({max:2,step:.05,drop:10,quiet:.3,gap:.05,floor:-50,tail:1});
+export function holdSpeechToSound(cues,pcm,offset=0,params=SPEECH_HOLD){
+  const {max,step,drop,quiet,gap,floor,tail}=params,length=pcm.length/SR;
+  const level=t=>{const a=Math.max(0,Math.round((t-offset)*SR)),b=Math.min(pcm.length,Math.round((t+step-offset)*SR));return b>a?dbfs(pcm.subarray(a,b)):-120;};
+  const speech=cues.filter(c=>c.kind==='speech').sort((a,b)=>a.start-b.start||a.end-b.end);
+  speech.forEach((cue,i)=>{
+    const original=Number.isFinite(cue.sound_hold?.original_end)?cue.sound_hold.original_end:cue.end;
+    const next=speech.slice(i+1).find(c=>c.start>cue.start)?.start??Infinity;
+    const limit=Math.min(original+max,next-gap,offset+length);
+    let end=original;
+    if(limit>original+step){
+      const closing=[];for(let t=Math.max(cue.start,original-tail);t<original-1e-9;t+=step)closing.push(level(t));
+      closing.sort((a,b)=>a-b);
+      const voice=closing.length?closing[Math.min(closing.length-1,Math.floor(closing.length*.9))]:-120,threshold=Math.max(floor,voice-drop);
+      let silent=0;
+      for(let t=original;t+step<=limit+1e-9;t+=step){if(level(t)>threshold){end=t+step;silent=0;}else if((silent+=step)>=quiet-1e-9)break;}
+      end=Math.min(end,limit);
+    }
+    if(end>original+.01){cue.end=round(end);cue.sound_hold={original_end:original};}
+    else{cue.end=original;delete cue.sound_hold;}
+  });
+  return cues;
+}

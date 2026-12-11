@@ -85,7 +85,8 @@ test('YouTube caption lines replace speech recognition: sound-only inference, me
     assert.ok(mocks.posts.length>=2&&mocks.posts.every(p=>p.asr===false),'Whisper is never asked to run');
     const speech=doc.cues.filter(c=>c.kind==='speech');
     assert.deepEqual(speech.map(c=>c.text),lines.map(l=>l.text));
-    assert.deepEqual(speech.map(c=>[c.start,c.end]),lines.map(l=>[l.start,l.end]),'caption timing is kept, never clipped at a minute edge');
+    assert.deepEqual(speech.map(c=>[c.start,c.sound_hold?.original_end??c.end]),lines.map(l=>[l.start,l.end]),'caption timing is kept, never clipped at a minute edge');
+    assert.ok(speech.every((c,i)=>c.end>=lines[i].end&&c.end<=lines[i].end+2&&(!speech[i+1]||c.end<speech[i+1].start)),'a line may be held until its sound stops, never into the next line');
     assert.ok(speech.every(c=>c.source==='youtube-auto-caption'&&Number.isFinite(c.scale)&&Array.isArray(c.volume_profile)));
     assert.equal(doc.metadata.speech_source,'youtube-auto-caption');
     assert.ok(doc.warnings.some(w=>/YouTube 자동 자막/.test(w)));assert.ok(!doc.warnings.some(w=>/클라우드/.test(w)));

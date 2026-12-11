@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {validateDocument,captionSize} from './core.js';
 import {analyzeRecording} from './browser-engine.js';
 import {mergeAsrWindows,isDecoderLoop} from './browser-engine-asr.js';
-import {assembleDocument,applyReferences,dbfs,volumeStyle,stableOcrReferences,selectOcrFrames,similarity,selectMusicTags,isStandaloneAsrTag,removeAsrMetaTags} from './browser-engine-signal.js';
+import {assembleDocument,applyReferences,dbfs,volumeStyle,stableOcrReferences,selectOcrFrames,similarity,selectMusicTags,isStandaloneAsrTag,removeAsrMetaTags,holdSpeechToSound,SPEECH_HOLD} from './browser-engine-signal.js';
 const videoId='abcdefghijk';
 const asrWindow=(start,end,text,a,b)=>({start,end,output:{text,chunks:[{text,timestamp:[a,b]}]}});
 test('short standalone ASR tags are rejected with raw provenance while ordinary dialogue survives',()=>{
@@ -113,4 +113,28 @@ test('full-video engine passes all 361 seconds to inference, while clip and trun
     if(originalAudio)Object.defineProperty(globalThis,'AudioContext',originalAudio);else delete globalThis.AudioContext;
     if(originalWorker)Object.defineProperty(globalThis,'Worker',originalWorker);else delete globalThis.Worker;
   }
+});
+// pcm: 16 kHz; sine at amplitude `a` from `from` to `to` seconds, quiet noise elsewhere.
+const tone=(seconds,parts)=>{const pcm=new Float32Array(seconds*16000);for(let i=0;i<pcm.length;i++)pcm[i]=(Math.random()-.5)*1e-4;for(const [from,to,a] of parts)for(let i=Math.round(from*16000);i<Math.round(to*16000);i++)pcm[i]=a*Math.sin(i*.2);return pcm;};
+const line=(start,end,text='대사')=>({id:`s${start}`,kind:'speech',start,end,text});
+test('a speech line is held until its voice stops, never into the next line, and holding again changes nothing',()=>{
+  const pcm=tone(8,[[0,2,.3],[4,5,.3]]);
+  const cues=[line(0,1.2),line(4,4.4),{id:'m',kind:'music',start:0,end:8,text:'♬'}];
+  holdSpeechToSound(cues,pcm);
+  assert.ok(Math.abs(cues[0].end-2)<=.06,`held to voice end, got ${cues[0].end}`);assert.equal(cues[0].sound_hold.original_end,1.2);
+  assert.ok(Math.abs(cues[1].end-5)<=.06);assert.equal(cues[2].end,8);
+  const again=cues.map(c=>c.end);holdSpeechToSound(cues,pcm);assert.deepEqual(cues.map(c=>c.end),again);
+  // The next line starting at 1.5 s stops the hold just before it.
+  const close=[line(0,1.2),line(1.5,2)];holdSpeechToSound(close,pcm);assert.equal(close[0].end,1.45);
+  // A line that already ends with its voice, or after it, is not changed.
+  const done=[line(0,2.1)];holdSpeechToSound(done,pcm);assert.equal(done[0].end,2.1);assert.equal(done[0].sound_hold,undefined);
+});
+test('a held speech line stops at SPEECH_HOLD.max under continuous loud sound and keeps its record through validation',()=>{
+  const pcm=tone(10,[[0,10,.3]]),cues=[line(1,2)];holdSpeechToSound(cues,pcm);
+  assert.equal(cues[0].end,2+SPEECH_HOLD.max);
+  const doc=validateDocument({schema_version:'1.0',video_id:videoId,title:'t',duration:10,cues:[{...cues[0],dbfs:-10,relative_db:0,scale:1,confidence:null,source:'youtube-auto-caption',review_required:true}],warnings:[],metadata:{}});
+  assert.deepEqual(doc.cues[0].sound_hold,{original_end:2});
+  // A pcm slice starting at 1 s (offset) reads the same absolute times; a later line moved earlier re-trims the hold.
+  const slice=[line(1,2)];holdSpeechToSound(slice,pcm.subarray(16000),1);assert.equal(slice[0].end,4);
+  const trimmed=[{...doc.cues[0]},line(2.5,3)];holdSpeechToSound(trimmed,pcm);assert.equal(trimmed[0].end,2.45);assert.equal(trimmed[0].sound_hold.original_end,2);
 });
