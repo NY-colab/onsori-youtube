@@ -15,7 +15,6 @@ export const EDITOR_CSS=`.edit-pill,.editor{position:absolute;pointer-events:aut
 .editor li{display:grid;gap:4px}
 .editor .meta{display:flex;align-items:center;gap:8px;color:#a1a1a6;font-variant-numeric:tabular-nums}
 .editor .kind{color:#ededed;font-weight:600}
-.editor .badge{color:#141415;background:#a2efcd;border-radius:4px;padding:0 6px;font-size:11px;font-weight:600}
 .editor textarea{width:100%;box-sizing:border-box;min-height:44px;resize:vertical;border:1px solid rgba(237,237,237,.22);border-radius:8px;background:#0f0f10;color:#fff;padding:8px 10px;font:15px/1.5 "Malgun Gothic","Apple SD Gothic Neo",sans-serif}
 .editor textarea:focus{outline:2px solid #a2efcd;outline-offset:1px;border-color:transparent}
 .editor .row,.editor .foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -58,7 +57,6 @@ export function createCaptionEditor(root,{state,save}){
       const meta=document.createElement('div');meta.className='meta';
       const kind=document.createElement('span');kind.className='kind';kind.textContent=KIND_NAMES[cue.kind];
       const span=document.createElement('span');span.textContent=`${clockTime(cue.start)}–${clockTime(cue.end)}`;meta.append(kind,span);
-      if(cue.user_edit){const badge=document.createElement('span');badge.className='badge';badge.textContent='고친 자막';meta.append(badge);}
       const box=document.createElement('textarea');box.value=cue.text;box.rows=2;box.maxLength=500;box.setAttribute('aria-label',`${KIND_NAMES[cue.kind]} ${clockTime(cue.start)} 자막 내용`);
       box.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();commit();}});
       const row=document.createElement('div');row.className='row';

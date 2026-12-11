@@ -41,11 +41,11 @@ await page.keyboard.press('Escape');await page.waitForTimeout(200);result.closed
 await page.evaluate(()=>{document.querySelector('video').currentTime=6;});await page.waitForTimeout(400);
 result.afterClose=await page.locator('onsori-captions .cue.speech').textContent();
 await page.screenshot({path:join(out,'edit-4-result.png')});
-// The panel shows the switch, the number of edits and the reset link.
+// The panel shows the switch and the reset link, and no count of edits (2026-12-11 feedback).
 await page.reload({waitUntil:'domcontentloaded'});
 const toggle=page.locator('#editMode');await toggle.waitFor({state:'attached',timeout:30000});
 await page.locator('#editSection').waitFor({state:'visible',timeout:30000}).catch(()=>{});
-result.panel={visible:await page.locator('#editSection').isVisible(),checked:await toggle.isChecked(),count:await page.locator('#editCount').textContent(),reset:await page.locator('#resetEdits').isVisible()};
+result.panel={visible:await page.locator('#editSection').isVisible(),checked:await toggle.isChecked(),count:await page.locator('#editCount').count(),reset:await page.locator('#resetEdits').isVisible()};
 await page.locator('#editSection').scrollIntoViewIfNeeded().catch(()=>{});await page.locator('#editSection').screenshot({path:join(out,'edit-5-panel.png')}).catch(()=>{});
 await toggle.uncheck();await page.waitForTimeout(600);
 result.pillAfterOff=await page.locator('onsori-captions .edit-pill').isVisible();
