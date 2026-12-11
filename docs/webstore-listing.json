@@ -1,6 +1,6 @@
 {
   "publication_status": "submitted_for_review",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "language": "ko",
   "name": "온소리 자막 in YouTube",
   "summary": "YouTube 대사·음악·효과음을 자막으로 보여 줍니다. 자동 자막을 AI로 다듬고, 소리 크기를 글자 크기로 표현합니다.",
@@ -39,5 +39,6 @@
   "reviewer_instructions_0_4_5": "0.4.5: Adds an optional hand-correction mode. In the side panel, turn on '자막 직접 수정 모드'; captions over the video get a dashed outline. Click a caption (or '지금 자막 고치기') to pause the video and edit, hide or restore the captions shown, then Enter to save. Edits are kept only in chrome.storage.local (key ed:<videoId>) and never sent anywhere. No new permissions.",
   "reviewer_instructions_0_4_6": "0.4.6: Display changes from a user test with deaf and hard-of-hearing viewers. Only dialogue changes size with loudness; music/effects stay at base size. Rows stack music, effects, dialogue. Captions can be dragged; music/effect rows can be placed apart. Dialogue read from burned-in subtitles is hidden (switch in panel). Long lines wrap at ~20 chars. Presets, full reset, Alt+1/2/3 shortcuts. Captions move above visible YouTube controls. No new permissions, no new data sent.",
   "reviewer_instructions_0_4_7": "0.4.7: Display fix from expert feedback. At the \"rich\" information level, music/effect captions showed a note on how they were analysed (AI model name, timing estimate) instead of a description of the sound. Such notes now go to a separate field that is kept in exported JSON but never shown on screen; captions saved by 0.4.6 are shown without the note. No new permissions, no new data sent.",
-  "reviewer_instructions_0_4_8": "0.4.8: UI-only change. Users said the side panel was too long, so its controls are now split into four tabs: 자막 (captions on/off, make captions, speech/sound/music toggles, hand edits), 디자인 (theme, font, fine-tune), 크기·위치 (presets, info level, size, position) and 분석·파일 (AI correction, language, 60-second recording, caption file import/export). Each tab fits the popup without scrolling; tabs work with arrow keys. No new permissions, no new data sent, analysis unchanged."
+  "reviewer_instructions_0_4_8": "0.4.8: UI-only change. Users said the side panel was too long, so its controls are now split into four tabs: 자막 (captions on/off, make captions, speech/sound/music toggles, hand edits), 디자인 (theme, font, fine-tune), 크기·위치 (presets, info level, size, position) and 분석·파일 (AI correction, language, 60-second recording, caption file import/export). Each tab fits the popup without scrolling; tabs work with arrow keys. No new permissions, no new data sent, analysis unchanged.",
+  "reviewer_instructions_0_4_9": "0.4.9: Two small changes from user feedback. (1) Speech captions no longer vanish before the voice ends: after analysis, each speech line is held while the audio after it stays near the line's own level, for at most 2 s and never into the next line. This runs on the device on audio the extension already analyzes. (2) In hand-correction mode the count of edited lines and the 'edited' badge are no longer shown. No new permissions, no new data sent."
 }
