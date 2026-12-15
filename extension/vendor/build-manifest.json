@@ -4,8 +4,8 @@
   "files": [
     {
       "path": "transformers/transformers.min.js",
-      "size": 876754,
-      "sha256": "13746ae88695b62e431fc5ebe3beb10a080d2081406047670639ce8c10a9ba25"
+      "size": 876709,
+      "sha256": "4aa4d61276506938b88ead74130003437aaef2ac7b3debe89a90960d34e3aa7a"
     },
     {
       "path": "transformers/ort-wasm-simd-threaded.jsep.mjs",
@@ -19,13 +19,13 @@
     },
     {
       "path": "tesseract/tesseract.esm.min.js",
-      "size": 17534,
-      "sha256": "3a809d20c6451bd50a21ab2a79cc1b6c5aac26d711c4f36f46e36ed159f95b24"
+      "size": 17512,
+      "sha256": "2c62f8d6c7c4f29a6c7231ba5162c6a3336f5fe7fa4fd3a4e081fe456cd190ab"
     },
     {
       "path": "tesseract/worker.min.js",
-      "size": 111162,
-      "sha256": "38645599043239c0eb6db08a6504a92dcdc292200535f3e9339cd77c4443b842"
+      "size": 111008,
+      "sha256": "019bbde05e02498e70ed7d4637ec70fc9449e5131ecaa59039bad3856663c197"
     },
     {
       "path": "tesseract/tesseract-core-lstm.wasm.js",
@@ -43,5 +43,6 @@
       "sha256": "b1dd8b6330192939e8e312005aa1d11652af21d4294f8d8af03be7c2cb7b1295"
     }
   ],
-  "tesseract_adapter_sha256": "6a42143d5afbce76604b716ad57de94688d88aeecb9a4ba630cfd991eb42cf08"
+  "tesseract_adapter_sha256": "6a42143d5afbce76604b716ad57de94688d88aeecb9a4ba630cfd991eb42cf08",
+  "remote_code_stripped": true
 }

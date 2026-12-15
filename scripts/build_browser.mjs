@@ -41,3 +41,4 @@ manifest.tesseract_adapter_sha256=createHash('sha256').update(await fs.readFile(
 for(const [,relative] of entries){const bytes=await fs.readFile(path.join(vendor,relative));manifest.files.push({path:relative,size:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});}
 await fs.writeFile(path.join(vendor,'build-manifest.json'),JSON.stringify(manifest,null,2)+'\n');
 console.log(`Bundled ${entries.length} browser runtime assets, ${manifest.files.reduce((s,x)=>s+x.size,0)} bytes. No remote executable code.`);
+await import('./strip_remote_code.mjs');

@@ -17,7 +17,7 @@ ALLOWED = {'.js', '.mjs', '.html', '.css', '.png', '.ico', '.wasm', '.json', '.t
 def main():
     manifest = json.loads((EXTENSION / 'manifest.json').read_text('utf-8'))
     assert manifest['manifest_version'] == 3
-    assert manifest['version'] == '0.4.9'
+    assert manifest['version'] == '0.4.10'
     assert set(manifest['permissions']) == {'storage', 'unlimitedStorage', 'nativeMessaging', 'activeTab', 'tabCapture', 'offscreen'}
     assert len(manifest['description']) <= 132
     assert not any('127.0.0.1' in x or '<all_urls>' in x for x in manifest['host_permissions'])
@@ -31,7 +31,10 @@ def main():
                    and p.suffix in ALLOWED and '.test.' not in p.name
                    and p.name not in {'package.json', 'package-lock.json'}
                    and not any(x in p.parts for x in ('node_modules', '__pycache__')))
+    cdn = re.compile(r'https?://(?:cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|esm\.sh|cdn\.skypack\.dev)')
     for p in paths:
+        if p.suffix in {'.js', '.mjs'}:
+            assert not cdn.search(p.read_text('utf-8', errors='ignore')), f'Remote CDN code reference: {p.relative_to(EXTENSION)}'
         if p.parent == EXTENSION and p.suffix == '.js':
             source = p.read_text('utf-8')
             assert 'http://127.0.0.1:8765' not in source, f'Local server dependency: {p.name}'
